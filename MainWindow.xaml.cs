@@ -221,8 +221,9 @@ public partial class MainWindow : Window
         var total = _storeData.Items.Count;
         var completed = _storeData.Items.Count(i => i.IsCompleted);
 
+        Title = total == 0 ? "今日待办" : $"今日待办 · {completed}/{total}";
         ProgressPillText.Text = $"{completed}/{total}";
-        _trayService?.UpdateProgress(completed, total);
+        _trayService?.UpdateProgress(completed, total, force: true);
 
         ClearCompletedButton.Visibility = completed > 0 ? Visibility.Visible : Visibility.Collapsed;
 
@@ -463,6 +464,8 @@ public partial class MainWindow : Window
             ShowRolloverBanner(rollover);
         }
     }
+
+    public void RequestGracefulExit() => ExitApplication();
 
     private void ExitApplication()
     {

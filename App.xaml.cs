@@ -11,10 +11,12 @@ public partial class App : Application
     private const string MutexName = "Global\\TodayTodo_SingleInstance_Mutex_v1";
     private const string ActivateEventName = "Global\\TodayTodo_Activate_Event_v1";
     private const string ReloadEventName = "Global\\TodayTodo_Reload_Event_v1";
+    private const string QuitEventName = "Global\\TodayTodo_Quit_Event_v1";
 
     private Mutex? _singleInstanceMutex;
     private EventWaitHandle? _activateEvent;
     private EventWaitHandle? _reloadEvent;
+    private EventWaitHandle? _quitEvent;
     private MainWindow? _mainWindow;
 
     protected override void OnStartup(StartupEventArgs e)
@@ -38,6 +40,7 @@ public partial class App : Application
 
         _activateEvent = new EventWaitHandle(false, EventResetMode.AutoReset, ActivateEventName);
         _reloadEvent = new EventWaitHandle(false, EventResetMode.AutoReset, ReloadEventName);
+        _quitEvent = new EventWaitHandle(false, EventResetMode.AutoReset, QuitEventName);
         StartIpcListeners();
 
         _mainWindow = new MainWindow();
@@ -57,6 +60,11 @@ public partial class App : Application
         for (int i = 0; i < args.Length; i++)
         {
             var arg = args[i];
+            if (arg.Equals("--quit", StringComparison.OrdinalIgnoreCase))
+            {
+                SignalEvent(QuitEventName);
+                return true;
+            }
             if ((arg.Equals("--add", StringComparison.OrdinalIgnoreCase) ||
                  arg.Equals("-a", StringComparison.OrdinalIgnoreCase)) && i + 1 < args.Length)
             {
@@ -163,6 +171,30 @@ public partial class App : Application
             Name = "ExternalReloadListener"
         };
         reloadThread.Start();
+
+        var quitThread = new Thread(() =>
+        {
+            while (_quitEvent is not null)
+            {
+                try
+                {
+                    if (_quitEvent.WaitOne())
+                    {
+                        Dispatcher.BeginInvoke(() => _mainWindow?.RequestGracefulExit());
+                        break;
+                    }
+                }
+                catch
+                {
+                    break;
+                }
+            }
+        })
+        {
+            IsBackground = true,
+            Name = "GracefulQuitListener"
+        };
+        quitThread.Start();
     }
 
     public static void ApplyTheme(bool isDark)
@@ -170,39 +202,41 @@ public partial class App : Application
         var res = Current.Resources;
         if (isDark)
         {
-            res["WindowBgBrush"] = BrushFrom("#EE171A23");
-            res["WindowBorderBrush"] = BrushFrom("#38FFFFFF");
-            res["HeaderDividerBrush"] = BrushFrom("#1AFFFFFF");
+            res["WindowBgBrush"] = BrushFrom("#EE171522");
+            res["WindowBorderBrush"] = BrushFrom("#3EC4B5FD");
+            res["HeaderDividerBrush"] = BrushFrom("#1EC4B5FD");
             res["CardBgBrush"] = BrushFrom("#12FFFFFF");
             res["CardHoverBgBrush"] = BrushFrom("#1FFFFFFF");
             res["InputBgBrush"] = BrushFrom("#18FFFFFF");
-            res["InputBorderBrush"] = BrushFrom("#2EFFFFFF");
-            res["PrimaryTextBrush"] = BrushFrom("#F3F4F6");
-            res["SecondaryTextBrush"] = BrushFrom("#9CA3AF");
-            res["AccentBrush"] = BrushFrom("#6366F1");
-            res["AccentSoftBrush"] = BrushFrom("#336366F1");
-            res["ProgressTrackBrush"] = BrushFrom("#22FFFFFF");
-            res["BannerBgBrush"] = BrushFrom("#266366F1");
-            res["ScrollThumbBrush"] = BrushFrom("#38FFFFFF");
+            res["InputBorderBrush"] = BrushFrom("#33C4B5FD");
+            res["PrimaryTextBrush"] = BrushFrom("#F5F3FF");
+            res["SecondaryTextBrush"] = BrushFrom("#A59EC0");
+            res["AccentBrush"] = BrushFrom("#8B5CF6");
+            res["AccentSoftBrush"] = BrushFrom("#338B5CF6");
+            res["ProgressTrackBrush"] = BrushFrom("#24C4B5FD");
+            res["ProgressFillBrush"] = GradientFrom("#7C3AED", "#C084FC");
+            res["BannerBgBrush"] = BrushFrom("#287C3AED");
+            res["ScrollThumbBrush"] = BrushFrom("#44C4B5FD");
             res["CarryBadgeBgBrush"] = BrushFrom("#2DF59E0B");
             res["CarryBadgeTextBrush"] = BrushFrom("#FBBF24");
         }
         else
         {
-            res["WindowBgBrush"] = BrushFrom("#F4F8FAFC");
-            res["WindowBorderBrush"] = BrushFrom("#260F172A");
-            res["HeaderDividerBrush"] = BrushFrom("#140F172A");
-            res["CardBgBrush"] = BrushFrom("#B8FFFFFF");
-            res["CardHoverBgBrush"] = BrushFrom("#E8FFFFFF");
-            res["InputBgBrush"] = BrushFrom("#DCFFFFFF");
-            res["InputBorderBrush"] = BrushFrom("#220F172A");
-            res["PrimaryTextBrush"] = BrushFrom("#1E293B");
-            res["SecondaryTextBrush"] = BrushFrom("#64748B");
-            res["AccentBrush"] = BrushFrom("#4F46E5");
-            res["AccentSoftBrush"] = BrushFrom("#224F46E5");
-            res["ProgressTrackBrush"] = BrushFrom("#180F172A");
-            res["BannerBgBrush"] = BrushFrom("#1A4F46E5");
-            res["ScrollThumbBrush"] = BrushFrom("#300F172A");
+            res["WindowBgBrush"] = BrushFrom("#F6FFFFFF");
+            res["WindowBorderBrush"] = BrushFrom("#55C4B5FD");
+            res["HeaderDividerBrush"] = BrushFrom("#26A78BFA");
+            res["CardBgBrush"] = BrushFrom("#CCF5F3FF");
+            res["CardHoverBgBrush"] = BrushFrom("#FFEDE9FE");
+            res["InputBgBrush"] = BrushFrom("#E8F5F3FF");
+            res["InputBorderBrush"] = BrushFrom("#55C4B5FD");
+            res["PrimaryTextBrush"] = BrushFrom("#1E1B2E");
+            res["SecondaryTextBrush"] = BrushFrom("#6B6580");
+            res["AccentBrush"] = BrushFrom("#6D28D9");
+            res["AccentSoftBrush"] = BrushFrom("#227C3AED");
+            res["ProgressTrackBrush"] = BrushFrom("#FFDDD6FE");
+            res["ProgressFillBrush"] = GradientFrom("#6D28D9", "#A855F7");
+            res["BannerBgBrush"] = BrushFrom("#1E7C3AED");
+            res["ScrollThumbBrush"] = BrushFrom("#55A78BFA");
             res["CarryBadgeBgBrush"] = BrushFrom("#22D97706");
             res["CarryBadgeTextBrush"] = BrushFrom("#B45309");
         }
@@ -210,6 +244,13 @@ public partial class App : Application
 
     private static SolidColorBrush BrushFrom(string hex)
         => (SolidColorBrush)new BrushConverter().ConvertFromString(hex)!;
+
+    private static LinearGradientBrush GradientFrom(string startHex, string endHex)
+        => new(
+            (Color)ColorConverter.ConvertFromString(startHex)!,
+            (Color)ColorConverter.ConvertFromString(endHex)!,
+            new Point(0, 0),
+            new Point(1, 0));
 
     protected override void OnExit(ExitEventArgs e)
     {
@@ -219,6 +260,8 @@ public partial class App : Application
             _activateEvent = null;
             _reloadEvent?.Dispose();
             _reloadEvent = null;
+            _quitEvent?.Dispose();
+            _quitEvent = null;
             _singleInstanceMutex?.ReleaseMutex();
             _singleInstanceMutex?.Dispose();
         }

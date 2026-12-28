@@ -175,14 +175,8 @@
                             <Border x:Name="ProgressBarFill"
                                     HorizontalAlignment="Left"
                                     Width="0"
-                                    CornerRadius="2">
-                                <Border.Background>
-                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
-                                        <GradientStop Color="#6366F1" Offset="0" />
-                                        <GradientStop Color="#38BDF8" Offset="1" />
-                                    </LinearGradientBrush>
-                                </Border.Background>
-                            </Border>
+                                    CornerRadius="2"
+                                    Background="{DynamicResource ProgressFillBrush}" />
                         </Border>
                     </Grid>
 

@@ -12,22 +12,26 @@
             <conv:BoolToStrikethroughConverter x:Key="BoolToStrikethroughConverter" />
             <conv:BoolToCompletedOpacityConverter x:Key="BoolToCompletedOpacityConverter" />
 
-            <!-- Default Theme Colors (Dark Glass Sticky Note) -->
-            <SolidColorBrush x:Key="WindowBgBrush" Color="#EE171A23" />
-            <SolidColorBrush x:Key="WindowBorderBrush" Color="#38FFFFFF" />
-            <SolidColorBrush x:Key="HeaderDividerBrush" Color="#1AFFFFFF" />
+            <!-- Default Theme Colors (Dark Violet Glass Sticky Note) -->
+            <SolidColorBrush x:Key="WindowBgBrush" Color="#EE171522" />
+            <SolidColorBrush x:Key="WindowBorderBrush" Color="#3EC4B5FD" />
+            <SolidColorBrush x:Key="HeaderDividerBrush" Color="#1EC4B5FD" />
             <SolidColorBrush x:Key="CardBgBrush" Color="#12FFFFFF" />
             <SolidColorBrush x:Key="CardHoverBgBrush" Color="#1FFFFFFF" />
             <SolidColorBrush x:Key="InputBgBrush" Color="#18FFFFFF" />
-            <SolidColorBrush x:Key="InputBorderBrush" Color="#2EFFFFFF" />
-            <SolidColorBrush x:Key="PrimaryTextBrush" Color="#F3F4F6" />
-            <SolidColorBrush x:Key="SecondaryTextBrush" Color="#9CA3AF" />
-            <SolidColorBrush x:Key="AccentBrush" Color="#6366F1" />
-            <SolidColorBrush x:Key="AccentSoftBrush" Color="#336366F1" />
-            <SolidColorBrush x:Key="DangerBrush" Color="#EF4444" />
-            <SolidColorBrush x:Key="ProgressTrackBrush" Color="#22FFFFFF" />
-            <SolidColorBrush x:Key="BannerBgBrush" Color="#266366F1" />
-            <SolidColorBrush x:Key="ScrollThumbBrush" Color="#38FFFFFF" />
+            <SolidColorBrush x:Key="InputBorderBrush" Color="#33C4B5FD" />
+            <SolidColorBrush x:Key="PrimaryTextBrush" Color="#F5F3FF" />
+            <SolidColorBrush x:Key="SecondaryTextBrush" Color="#A59EC0" />
+            <SolidColorBrush x:Key="AccentBrush" Color="#8B5CF6" />
+            <SolidColorBrush x:Key="AccentSoftBrush" Color="#338B5CF6" />
+            <SolidColorBrush x:Key="DangerBrush" Color="#F87171" />
+            <SolidColorBrush x:Key="ProgressTrackBrush" Color="#24C4B5FD" />
+            <LinearGradientBrush x:Key="ProgressFillBrush" StartPoint="0,0" EndPoint="1,0">
+                <GradientStop Color="#7C3AED" Offset="0" />
+                <GradientStop Color="#C084FC" Offset="1" />
+            </LinearGradientBrush>
+            <SolidColorBrush x:Key="BannerBgBrush" Color="#287C3AED" />
+            <SolidColorBrush x:Key="ScrollThumbBrush" Color="#44C4B5FD" />
             <SolidColorBrush x:Key="CarryBadgeBgBrush" Color="#2DF59E0B" />
             <SolidColorBrush x:Key="CarryBadgeTextBrush" Color="#FBBF24" />
 
