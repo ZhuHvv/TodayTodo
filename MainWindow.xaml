@@ -82,6 +82,22 @@
                     <StackPanel Grid.Column="1"
                                 Orientation="Horizontal"
                                 VerticalAlignment="Center">
+                        <!-- Toggle Quick Add Input -->
+                        <Button x:Name="ToggleAddButton"
+                                Style="{StaticResource IconButtonStyle}"
+                                ToolTip="添加待办 (Ctrl+N)"
+                                Click="ToggleAddButton_Click"
+                                Margin="0,0,2,0">
+                            <Path x:Name="ToggleAddIcon"
+                                  Width="11.5" Height="11.5"
+                                  Stretch="Uniform"
+                                  Stroke="{DynamicResource AccentBrush}"
+                                  StrokeThickness="2"
+                                  StrokeStartLineCap="Round"
+                                  StrokeEndLineCap="Round"
+                                  Data="M 6,1 L 6,11 M 1,6 L 11,6" />
+                        </Button>
+
                         <!-- Pin / Topmost Toggle -->
                         <Button x:Name="PinButton"
                                 Style="{StaticResource IconButtonStyle}"
@@ -209,8 +225,10 @@
                         </Grid>
                     </Border>
 
-                    <!-- Quick Add Bar -->
-                    <Border Grid.Row="2"
+                    <!-- Quick Add Bar (Hidden by default, toggled via '+' button or Ctrl+N) -->
+                    <Border x:Name="QuickAddBar"
+                            Grid.Row="2"
+                            Visibility="Collapsed"
                             Background="{DynamicResource InputBgBrush}"
                             BorderBrush="{DynamicResource InputBorderBrush}"
                             BorderThickness="1"

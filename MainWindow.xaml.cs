@@ -73,6 +73,7 @@ public partial class MainWindow : Window
         StartFileWatcher();
 
         LocationChanged += (_, _) => SaveWindowBounds();
+        PreviewKeyDown += MainWindow_PreviewKeyDown;
         SizeChanged += (_, _) =>
         {
             UpdateProgressBarWidth();
@@ -230,9 +231,9 @@ public partial class MainWindow : Window
         EmptyStatePanel.Visibility = _visibleItems.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         EmptyStateText.Text = _currentFilter switch
         {
-            TodoFilter.Active => total == 0 ? "添加你的第一条今日待办吧" : "太棒了！今日待办已全部完成",
+            TodoFilter.Active => total == 0 ? "点击右上角 + 添加你的第一条今日待办" : "太棒了！今日待办已全部完成",
             TodoFilter.Completed => "还没有已完成的任务",
-            _ => "今天还没有待办，在上方快速添加吧"
+            _ => "今天还没有待办，点击右上角 + 快速添加"
         };
 
         UpdateFilterButtonVisuals();
@@ -404,8 +405,44 @@ public partial class MainWindow : Window
 
         _storeData.Items.Add(item);
         NewTodoTextBox.Clear();
+        SetQuickAddVisible(false);
         RefreshListAndProgress();
         SaveStore();
+    }
+
+    private void SetQuickAddVisible(bool visible)
+    {
+        if (visible && _isCollapsed)
+        {
+            _isCollapsed = false;
+            ApplyCollapsedState();
+        }
+
+        QuickAddBar.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
+        ToggleAddButton.ToolTip = visible ? "收起添加栏 (Esc)" : "添加待办 (Ctrl+N)";
+
+        if (visible)
+        {
+            Dispatcher.BeginInvoke(() =>
+            {
+                NewTodoTextBox.Focus();
+                Keyboard.Focus(NewTodoTextBox);
+            }, DispatcherPriority.Input);
+        }
+    }
+
+    private void MainWindow_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.N && Keyboard.Modifiers == ModifierKeys.Control)
+        {
+            SetQuickAddVisible(QuickAddBar.Visibility != Visibility.Visible);
+            e.Handled = true;
+        }
+    }
+
+    private void ToggleAddButton_Click(object sender, RoutedEventArgs e)
+    {
+        SetQuickAddVisible(QuickAddBar.Visibility != Visibility.Visible);
     }
 
     private void StartFileWatcher()
@@ -567,6 +604,12 @@ public partial class MainWindow : Window
         if (e.Key == Key.Enter)
         {
             AddNewTodo();
+            e.Handled = true;
+        }
+        else if (e.Key == Key.Escape)
+        {
+            NewTodoTextBox.Clear();
+            SetQuickAddVisible(false);
             e.Handled = true;
         }
     }
