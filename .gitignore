@@ -1,0 +1,15 @@
+## .NET / Visual Studio / Build outputs
+bin/
+obj/
+*.user
+*.suo
+*.cache
+.vs/
+*.nupkg
+*.snupkg
+*.log
+
+## OS files
+Thumbs.db
+Desktop.ini
+.DS_Store
