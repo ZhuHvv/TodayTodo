@@ -71,11 +71,25 @@
                                            Foreground="{DynamicResource AccentBrush}" />
                             </Border>
                         </StackPanel>
-                        <TextBlock x:Name="DateSubtitleText"
-                                   Text="12月28日 · 周一"
-                                   FontSize="11.5"
-                                   Foreground="{DynamicResource SecondaryTextBrush}"
-                                   Margin="16,2,0,0" />
+                        <StackPanel Orientation="Horizontal" Margin="16,2,0,0" VerticalAlignment="Center">
+                            <TextBlock x:Name="DateSubtitleText"
+                                       Text="12月28日 · 周一"
+                                       FontSize="11.5"
+                                       Foreground="{DynamicResource SecondaryTextBrush}"
+                                       VerticalAlignment="Center" />
+                            <Border x:Name="ClickThroughBadge"
+                                    Visibility="Collapsed"
+                                    Background="{DynamicResource AccentSoftBrush}"
+                                    CornerRadius="5"
+                                    Padding="5,0.5"
+                                    Margin="6,0,0,0"
+                                    VerticalAlignment="Center">
+                                <TextBlock Text="穿透中"
+                                           FontSize="10"
+                                           FontWeight="SemiBold"
+                                           Foreground="{DynamicResource AccentBrush}" />
+                            </Border>
+                        </StackPanel>
                     </StackPanel>
 
                     <!-- Right: Window Control Icons -->
@@ -84,12 +98,12 @@
                                 VerticalAlignment="Center">
                         <!-- Toggle Quick Add Input -->
                         <Button x:Name="ToggleAddButton"
-                                Style="{StaticResource IconButtonStyle}"
+                                Style="{StaticResource HeaderIconButtonStyle}"
                                 ToolTip="添加待办 (Ctrl+N)"
                                 Click="ToggleAddButton_Click"
-                                Margin="0,0,2,0">
+                                Margin="0,0,1,0">
                             <Path x:Name="ToggleAddIcon"
-                                  Width="11.5" Height="11.5"
+                                  Width="11" Height="11"
                                   Stretch="Uniform"
                                   Stroke="{DynamicResource AccentBrush}"
                                   StrokeThickness="2"
@@ -98,14 +112,42 @@
                                   Data="M 6,1 L 6,11 M 1,6 L 11,6" />
                         </Button>
 
+                        <!-- Click-Through Toggle -->
+                        <Button x:Name="ClickThroughButton"
+                                Style="{StaticResource HeaderIconButtonStyle}"
+                                ToolTip="鼠标穿透（已关闭，点击开启 · Ctrl+Alt+P）"
+                                Click="ClickThroughButton_Click"
+                                Margin="0,0,1,0">
+                            <Grid Width="13" Height="13">
+                                <Path x:Name="ClickThroughPointerIcon"
+                                      Width="12" Height="12"
+                                      Stretch="Uniform"
+                                      Stroke="{DynamicResource SecondaryTextBrush}"
+                                      StrokeThickness="1.35"
+                                      StrokeLineJoin="Round"
+                                      StrokeStartLineCap="Round"
+                                      StrokeEndLineCap="Round"
+                                      Fill="Transparent"
+                                      Data="M 3,1.5 L 3,12 L 5.8,9.4 L 7.8,13.6 L 9.4,12.8 L 7.4,8.6 L 11.2,8.6 Z" />
+                                <Path x:Name="ClickThroughSlashIcon"
+                                      Visibility="Collapsed"
+                                      Width="13" Height="13"
+                                      Stretch="Uniform"
+                                      Stroke="{DynamicResource AccentBrush}"
+                                      StrokeThickness="1.6"
+                                      StrokeStartLineCap="Round"
+                                      Data="M 1.5,12.5 L 12.5,1.5" />
+                            </Grid>
+                        </Button>
+
                         <!-- Pin / Topmost Toggle -->
                         <Button x:Name="PinButton"
-                                Style="{StaticResource IconButtonStyle}"
+                                Style="{StaticResource HeaderIconButtonStyle}"
                                 ToolTip="置顶开关（当前：始终置顶）"
                                 Click="PinButton_Click"
-                                Margin="0,0,2,0">
+                                Margin="0,0,1,0">
                             <Path x:Name="PinIcon"
-                                  Width="13" Height="13"
+                                  Width="12.5" Height="12.5"
                                   Stretch="Uniform"
                                   Fill="{DynamicResource AccentBrush}"
                                   Data="M16,12V4H17V2H7V4H8V12L6,14V16H11.2V22H12.8V16H18V14L16,12Z" />
@@ -113,12 +155,12 @@
 
                         <!-- Collapse / Expand Toggle -->
                         <Button x:Name="CollapseButton"
-                                Style="{StaticResource IconButtonStyle}"
+                                Style="{StaticResource HeaderIconButtonStyle}"
                                 ToolTip="折叠 / 展开便签"
                                 Click="CollapseButton_Click"
-                                Margin="0,0,2,0">
+                                Margin="0,0,1,0">
                             <Path x:Name="CollapseIcon"
-                                  Width="12" Height="12"
+                                  Width="11.5" Height="11.5"
                                   Stretch="Uniform"
                                   Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
                                   StrokeThickness="2"
@@ -130,24 +172,24 @@
 
                         <!-- Theme Toggle -->
                         <Button x:Name="ThemeButton"
-                                Style="{StaticResource IconButtonStyle}"
+                                Style="{StaticResource HeaderIconButtonStyle}"
                                 ToolTip="切换深色 / 浅色主题"
                                 Click="ThemeButton_Click"
-                                Margin="0,0,2,0">
+                                Margin="0,0,1,0">
                             <TextBlock x:Name="ThemeIconText"
                                        Text="☀"
-                                       FontSize="12.5"
+                                       FontSize="12"
                                        VerticalAlignment="Center"
                                        HorizontalAlignment="Center" />
                         </Button>
 
                         <!-- Minimize to System Tray -->
                         <Button x:Name="MinimizeButton"
-                                Style="{StaticResource IconButtonStyle}"
+                                Style="{StaticResource HeaderIconButtonStyle}"
                                 ToolTip="最小化到系统托盘"
                                 Click="MinimizeButton_Click"
-                                Margin="0,0,2,0">
-                            <Path Width="11" Height="11"
+                                Margin="0,0,1,0">
+                            <Path Width="10.5" Height="10.5"
                                   Stretch="Uniform"
                                   Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
                                   StrokeThickness="1.8"
@@ -158,10 +200,10 @@
 
                         <!-- Exit -->
                         <Button x:Name="CloseButton"
-                                Style="{StaticResource IconButtonStyle}"
+                                Style="{StaticResource HeaderIconButtonStyle}"
                                 ToolTip="退出应用"
                                 Click="CloseButton_Click">
-                            <Path Width="10" Height="10"
+                            <Path Width="9.5" Height="9.5"
                                   Stretch="Uniform"
                                   Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
                                   StrokeThickness="1.8"

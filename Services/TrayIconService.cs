@@ -13,16 +13,18 @@ public sealed class TrayIconService : IDisposable
     private Icon? _previousIcon;
     private readonly ToolStripMenuItem _progressMenuItem;
     private readonly ToolStripMenuItem _topmostMenuItem;
+    private readonly ToolStripMenuItem _clickThroughMenuItem;
     private int _lastCompleted = -1;
     private int _lastTotal = -1;
     private bool _disposed;
 
     public event Action? RestoreRequested;
     public event Action? ToggleTopmostRequested;
+    public event Action? ToggleClickThroughRequested;
     public event Action? ResetOpacityRequested;
     public event Action? ExitRequested;
 
-    public TrayIconService(bool initialTopmost)
+    public TrayIconService(bool initialTopmost, bool initialClickThrough)
     {
         _icon = CreateTrayIcon(0, 0);
 
@@ -42,6 +44,12 @@ public sealed class TrayIconService : IDisposable
         };
         _topmostMenuItem.Click += (_, _) => ToggleTopmostRequested?.Invoke();
 
+        _clickThroughMenuItem = new ToolStripMenuItem("鼠标穿透 (Ctrl+Alt+P)")
+        {
+            Checked = initialClickThrough
+        };
+        _clickThroughMenuItem.Click += (_, _) => ToggleClickThroughRequested?.Invoke();
+
         var resetOpacityItem = new ToolStripMenuItem("重置透明度 (94%)");
         resetOpacityItem.Click += (_, _) => ResetOpacityRequested?.Invoke();
 
@@ -52,6 +60,7 @@ public sealed class TrayIconService : IDisposable
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add(showItem);
         menu.Items.Add(_topmostMenuItem);
+        menu.Items.Add(_clickThroughMenuItem);
         menu.Items.Add(resetOpacityItem);
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add(exitItem);
@@ -77,6 +86,17 @@ public sealed class TrayIconService : IDisposable
     public void UpdateTopmostState(bool isTopmost)
     {
         _topmostMenuItem.Checked = isTopmost;
+    }
+
+    public void UpdateClickThroughState(bool isClickThrough)
+    {
+        _clickThroughMenuItem.Checked = isClickThrough;
+    }
+
+    public void ShowBalloonHint(string title, string message)
+    {
+        if (_disposed) return;
+        _notifyIcon.ShowBalloonTip(2500, title, message, ToolTipIcon.Info);
     }
 
     public void UpdateProgress(int completedCount, int totalCount, bool force = false)

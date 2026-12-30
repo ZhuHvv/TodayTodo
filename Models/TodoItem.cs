@@ -125,6 +125,7 @@ public class TodoItem : INotifyPropertyChanged
 public class AppSettings
 {
     public bool IsTopmost { get; set; } = true;
+    public bool IsClickThrough { get; set; } = false;
     public bool IsDarkTheme { get; set; } = true;
     public double WindowOpacity { get; set; } = 0.94;
     public double? WindowLeft { get; set; }

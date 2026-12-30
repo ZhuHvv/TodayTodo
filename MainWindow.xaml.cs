@@ -1,10 +1,12 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
+using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Threading;
 using TodayTodo.Models;
@@ -27,6 +29,54 @@ public partial class MainWindow : Window
     private const double MinExpandedHeight = 220;
     private const double MaxExpandedHeight = 1200;
 
+    // Win32 constants for click-through & global hotkey
+    private const int GWL_EXSTYLE = -20;
+    private const long WS_EX_TRANSPARENT = 0x00000020L;
+    private const long WS_EX_LAYERED = 0x00080000L;
+    private const uint SWP_NOMOVE = 0x0002;
+    private const uint SWP_NOSIZE = 0x0001;
+    private const uint SWP_NOZORDER = 0x0004;
+    private const uint SWP_FRAMECHANGED = 0x0020;
+    private const uint SWP_NOACTIVATE = 0x0010;
+    private const int WM_HOTKEY = 0x0312;
+    private const int HOTKEY_ID_CLICKTHROUGH = 0x2001;
+    private const uint MOD_ALT = 0x0001;
+    private const uint MOD_CONTROL = 0x0002;
+    private const uint MOD_NOREPEAT = 0x4000;
+    private const uint VK_P = 0x50;
+
+    [DllImport("user32.dll", EntryPoint = "GetWindowLongPtr", SetLastError = true)]
+    private static extern IntPtr GetWindowLongPtr64(IntPtr hWnd, int nIndex);
+
+    [DllImport("user32.dll", EntryPoint = "GetWindowLong", SetLastError = true)]
+    private static extern int GetWindowLong32(IntPtr hWnd, int nIndex);
+
+    [DllImport("user32.dll", EntryPoint = "SetWindowLongPtr", SetLastError = true)]
+    private static extern IntPtr SetWindowLongPtr64(IntPtr hWnd, int nIndex, IntPtr dwNewLong);
+
+    [DllImport("user32.dll", EntryPoint = "SetWindowLong", SetLastError = true)]
+    private static extern int SetWindowLong32(IntPtr hWnd, int nIndex, int dwNewLong);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern bool SetWindowPos(IntPtr hWnd, IntPtr hWndInsertAfter, int x, int y, int cx, int cy, uint uFlags);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern bool RegisterHotKey(IntPtr hWnd, int id, uint fsModifiers, uint vk);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern bool UnregisterHotKey(IntPtr hWnd, int id);
+
+    private static long GetExStyle(IntPtr hwnd)
+        => IntPtr.Size == 8 ? GetWindowLongPtr64(hwnd, GWL_EXSTYLE).ToInt64() : GetWindowLong32(hwnd, GWL_EXSTYLE);
+
+    private static void SetExStyle(IntPtr hwnd, long value)
+    {
+        if (IntPtr.Size == 8)
+            SetWindowLongPtr64(hwnd, GWL_EXSTYLE, new IntPtr(value));
+        else
+            SetWindowLong32(hwnd, GWL_EXSTYLE, (int)value);
+    }
+
     private readonly TodoStorageService _storage = new();
     private readonly ObservableCollection<TodoItem> _visibleItems = new();
     private readonly DispatcherTimer _midnightTimer;
@@ -35,11 +85,15 @@ public partial class MainWindow : Window
     private FileSystemWatcher? _fileWatcher;
     private TodoStoreData _storeData = new();
     private TrayIconService? _trayService;
+    private HwndSource? _hwndSource;
     private TodoPriority _newItemPriority = TodoPriority.Medium;
     private TodoFilter _currentFilter = TodoFilter.All;
     private string _editOriginalTitle = string.Empty;
     private double _expandedHeight = 520;
     private bool _isCollapsed;
+    private bool _isClickThrough;
+    private bool _shownClickThroughHint;
+    private bool _hotKeyRegistered;
     private bool _isExiting;
     private bool _isInitializingOpacity;
 
@@ -79,7 +133,29 @@ public partial class MainWindow : Window
             UpdateProgressBarWidth();
             SaveWindowBounds();
         };
+        SourceInitialized += MainWindow_SourceInitialized;
         Closing += MainWindow_Closing;
+    }
+
+    private void MainWindow_SourceInitialized(object? sender, EventArgs e)
+    {
+        var hwnd = new WindowInteropHelper(this).Handle;
+        _hwndSource = HwndSource.FromHwnd(hwnd);
+        _hwndSource?.AddHook(WndProc);
+
+        _hotKeyRegistered = RegisterHotKey(hwnd, HOTKEY_ID_CLICKTHROUGH, MOD_CONTROL | MOD_ALT | MOD_NOREPEAT, VK_P);
+        ApplyClickThroughStyle();
+        UpdateClickThroughVisual();
+    }
+
+    private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+    {
+        if (msg == WM_HOTKEY && wParam.ToInt32() == HOTKEY_ID_CLICKTHROUGH)
+        {
+            ToggleClickThrough();
+            handled = true;
+        }
+        return IntPtr.Zero;
     }
 
     private void LoadAndInitialize()
@@ -93,6 +169,9 @@ public partial class MainWindow : Window
 
         Topmost = settings.IsTopmost;
         UpdatePinVisual();
+
+        _isClickThrough = settings.IsClickThrough;
+        UpdateClickThroughVisual();
 
         ApplyOpacityPercent((int)Math.Round(Math.Clamp(settings.WindowOpacity, 0.0, 1.0) * 100), save: false);
 
@@ -117,9 +196,10 @@ public partial class MainWindow : Window
         _isCollapsed = settings.IsCollapsed;
         ApplyCollapsedState(animateSave: false);
 
-        _trayService = new TrayIconService(Topmost);
+        _trayService = new TrayIconService(Topmost, _isClickThrough);
         _trayService.RestoreRequested += () => Dispatcher.BeginInvoke(RestoreFromBackground);
         _trayService.ToggleTopmostRequested += () => Dispatcher.BeginInvoke(ToggleTopmost);
+        _trayService.ToggleClickThroughRequested += () => Dispatcher.BeginInvoke(ToggleClickThrough);
         _trayService.ResetOpacityRequested += () => Dispatcher.BeginInvoke(() =>
         {
             ApplyOpacityPercent(94, save: true);
@@ -271,6 +351,7 @@ public partial class MainWindow : Window
     private void SaveStore()
     {
         _storeData.Settings.IsTopmost = Topmost;
+        _storeData.Settings.IsClickThrough = _isClickThrough;
         _storeData.Settings.WindowOpacity = Opacity;
         _storeData.Settings.IsCollapsed = _isCollapsed;
         _storage.Save(_storeData);
@@ -319,6 +400,78 @@ public partial class MainWindow : Window
         SaveStore();
     }
 
+    private void ToggleClickThrough()
+    {
+        SetClickThrough(!_isClickThrough, save: true, showHint: true);
+    }
+
+    private void SetClickThrough(bool enabled, bool save, bool showHint)
+    {
+        _isClickThrough = enabled;
+        _storeData.Settings.IsClickThrough = enabled;
+
+        if (enabled && OpacityPopup.IsOpen)
+        {
+            OpacityPopup.IsOpen = false;
+        }
+
+        ApplyClickThroughStyle();
+        UpdateClickThroughVisual();
+        _trayService?.UpdateClickThroughState(enabled);
+
+        if (enabled && showHint && !_shownClickThroughHint)
+        {
+            _shownClickThroughHint = true;
+            var hint = _hotKeyRegistered
+                ? "点击下层应用不再受阻。按 Ctrl+Alt+P 或在右下角托盘右键菜单可随时关闭。"
+                : "点击下层应用不再受阻。请在右下角托盘右键菜单随时关闭。";
+            _trayService?.ShowBalloonHint("已开启鼠标穿透", hint);
+        }
+
+        if (save)
+        {
+            SaveStore();
+        }
+    }
+
+    private void ApplyClickThroughStyle()
+    {
+        var hwnd = new WindowInteropHelper(this).Handle;
+        if (hwnd == IntPtr.Zero) return;
+
+        long exStyle = GetExStyle(hwnd);
+        if (_isClickThrough)
+        {
+            exStyle |= WS_EX_LAYERED | WS_EX_TRANSPARENT;
+        }
+        else
+        {
+            exStyle &= ~WS_EX_TRANSPARENT;
+        }
+
+        SetExStyle(hwnd, exStyle);
+        SetWindowPos(hwnd, IntPtr.Zero, 0, 0, 0, 0,
+            SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_FRAMECHANGED | SWP_NOACTIVATE);
+    }
+
+    private void UpdateClickThroughVisual()
+    {
+        var activeBrush = (Brush)Application.Current.Resources["AccentBrush"];
+        var mutedBrush = (Brush)Application.Current.Resources["SecondaryTextBrush"];
+        var normalBorderBrush = (Brush)Application.Current.Resources["WindowBorderBrush"];
+
+        ClickThroughPointerIcon.Stroke = _isClickThrough ? activeBrush : mutedBrush;
+        ClickThroughSlashIcon.Visibility = _isClickThrough ? Visibility.Visible : Visibility.Collapsed;
+        ClickThroughBadge.Visibility = _isClickThrough ? Visibility.Visible : Visibility.Collapsed;
+        RootCard.BorderBrush = _isClickThrough ? activeBrush : normalBorderBrush;
+        ResizeGripVisual.Visibility = (_isCollapsed || _isClickThrough) ? Visibility.Collapsed : Visibility.Visible;
+
+        var hotkeyTip = _hotKeyRegistered ? " · Ctrl+Alt+P" : string.Empty;
+        ClickThroughButton.ToolTip = _isClickThrough
+            ? $"鼠标穿透（已开启，点击关闭{hotkeyTip}）"
+            : $"鼠标穿透（已关闭，点击开启{hotkeyTip}）";
+    }
+
     private void UpdatePinVisual()
     {
         var activeBrush = (Brush)Application.Current.Resources["AccentBrush"];
@@ -356,7 +509,7 @@ public partial class MainWindow : Window
         else
         {
             BodyPanel.Visibility = Visibility.Visible;
-            ResizeGripVisual.Visibility = Visibility.Visible;
+            ResizeGripVisual.Visibility = _isClickThrough ? Visibility.Collapsed : Visibility.Visible;
             ResizeTop.Visibility = Visibility.Visible;
             ResizeBottom.Visibility = Visibility.Visible;
             ResizeTopLeft.Visibility = Visibility.Visible;
@@ -504,15 +657,30 @@ public partial class MainWindow : Window
 
     public void RequestGracefulExit() => ExitApplication();
 
+    private void CleanupResources()
+    {
+        _midnightTimer.Stop();
+        _fileReloadDebounceTimer.Stop();
+        _fileWatcher?.Dispose();
+        if (_hwndSource is not null)
+        {
+            if (_hotKeyRegistered)
+            {
+                UnregisterHotKey(_hwndSource.Handle, HOTKEY_ID_CLICKTHROUGH);
+                _hotKeyRegistered = false;
+            }
+            _hwndSource.RemoveHook(WndProc);
+            _hwndSource = null;
+        }
+        _trayService?.Dispose();
+    }
+
     private void ExitApplication()
     {
         _isExiting = true;
         SaveWindowBounds();
         SaveStore();
-        _midnightTimer.Stop();
-        _fileReloadDebounceTimer.Stop();
-        _fileWatcher?.Dispose();
-        _trayService?.Dispose();
+        CleanupResources();
         Close();
         Application.Current.Shutdown();
     }
@@ -534,6 +702,8 @@ public partial class MainWindow : Window
         }
     }
 
+    private void ClickThroughButton_Click(object sender, RoutedEventArgs e) => ToggleClickThrough();
+
     private void PinButton_Click(object sender, RoutedEventArgs e) => ToggleTopmost();
 
     private void CollapseButton_Click(object sender, RoutedEventArgs e)
@@ -548,6 +718,7 @@ public partial class MainWindow : Window
         App.ApplyTheme(_storeData.Settings.IsDarkTheme);
         UpdateThemeIcon();
         UpdatePinVisual();
+        UpdateClickThroughVisual();
         UpdateFilterButtonVisuals();
         SaveStore();
     }
@@ -568,10 +739,7 @@ public partial class MainWindow : Window
         {
             SaveWindowBounds();
             SaveStore();
-            _midnightTimer.Stop();
-            _fileReloadDebounceTimer.Stop();
-            _fileWatcher?.Dispose();
-            _trayService?.Dispose();
+            CleanupResources();
             Application.Current.Shutdown();
         }
     }
