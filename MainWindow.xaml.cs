@@ -810,7 +810,7 @@ public partial class MainWindow : Window
 
     private void TodoTitle_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
-        if (e.ClickCount == 2 && sender is TextBlock { DataContext: TodoItem item })
+        if (e.ClickCount == 2 && sender is FrameworkElement { DataContext: TodoItem item })
         {
             foreach (var other in _storeData.Items)
             {

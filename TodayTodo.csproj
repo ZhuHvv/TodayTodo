@@ -23,4 +23,8 @@
     <Using Remove="System.Drawing" />
   </ItemGroup>
 
+  <ItemGroup>
+    <PackageReference Include="iNKORE.UI.WPF.Emojis" Version="0.3.6.4" />
+  </ItemGroup>
+
 </Project>
